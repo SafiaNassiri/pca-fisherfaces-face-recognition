@@ -1,0 +1,13 @@
+# virtual environment
+venv/
+.venv/
+
+# dataset (provided on Canvas)
+att_faces/
+att_faces.zip
+
+# python / editor junk
+__pycache__/
+*.pyc
+.vscode/
+.ipynb_checkpoints/
