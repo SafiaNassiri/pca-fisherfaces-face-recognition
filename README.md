@@ -73,7 +73,6 @@ Figures and analysis are in the project report.
 ## Use of Generative AI
 As required by the course policy, Generative AI (Claude, by Anthropic) was used for the following:
 - Troubleshooting code (environment setup, errors while running the script).
-- Explanations of the PCA / eigenface concepts and guidance on how to structure the experiments.
 - Adding explanatory comments to the code and drafting this README.
 The experiments, results, and analysis are our own.
 
