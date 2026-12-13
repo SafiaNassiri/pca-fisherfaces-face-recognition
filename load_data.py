@@ -2,33 +2,39 @@
 Eigenfaces project: dimensionality reduction (PCA) and classification on the AT&T face database (40 people x 10 photos each, 112 x 92 grayscale).
 
 What this script does, in order:
-    0. Imports and setup
-    1. Load the dataset
-    2. Mean face and centering
-    3. Task 1a: eigenfaces and how important each one is
-    4. Task 1b: rebuilding (reconstructing) faces from eigenfaces
-    5. Task 2:  split into train / test sets
-    6. Task 2a: face vs. non-face (using reconstruction error)
-    7. Task 2a (continued): real non-face photos
-    8. Task 2b: face identification (which person is it?)
+    0.  Imports and setup
+    1.  Load the dataset
+    2.  Mean face and centering
+    3.  Task 1a: eigenfaces and how important each one is
+    4.  Task 1b: rebuilding (reconstructing) faces from eigenfaces
+    5.  Task 2:  split into train / test sets
+    6.  Task 2a: face vs. non-face (using reconstruction error)
+    7.  Task 2a (continued): real non-face photos
+    8.  Task 2b: face identification (which person is it?)
+    9.  Look at the faces that were identified wrongly
+    10. Bonus: Fisherfaces (PCA followed by LDA) at one setting
+    11. Bonus: Fisherfaces vs. eigenfaces for several settings
 
-How to run (from the folder that contains att_faces/):
-    python3 load_data.py
+How to run (from the folder that contains att_faces/): python3 load_data.py
 
-Note: every plt.show() pauses the script until you close the plot window.
+Notes:
+    - Every plt.show() pauses the script until you close the plot window.
+    - The script also saves two figures in the current folder: misclassified.png (section 9) and comparison.png (section 11).
 """
 
 # 0. Imports and setup
 import numpy as np # arrays and math
-import matplotlib.pyplot as plt  # plots
+import matplotlib.pyplot as plt # plots
 from PIL import Image # reads the .pgm image files
 from sklearn.decomposition import PCA # PCA (eigenfaces)
 from sklearn.neighbors import KNeighborsClassifier # nearest-neighbor classifier
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis # LDA (bonus)
 from skimage import data, color, transform # sample photos + image tools
 
 # Fix the random seed so the random noise images are the same every run.
 # This makes the printed results repeatable.
 np.random.seed(0)
+
 
 # 1. Load the dataset
 # Quick test that ONE image loads correctly (kept for debugging):
@@ -42,10 +48,9 @@ images = [] # will hold one flattened image per entry
 labels = [] # will hold the person's number for each image
 
 # The folders are att_faces/s1 ... s40, and each has 1.pgm ... 10.pgm.
-# range(1, 41) gives 1..40 because range() stops BEFORE the last number
-# (same reason for 11 below).
-for subject in range(1, 41):        # subjects 1 to 40
-    for img_num in range(1, 11):    # images 1 to 10
+# range(1, 41) gives 1..40 because range() stops BEFORE the last number (same reason for 11 below).
+for subject in range(1, 41): # subjects 1 to 40
+    for img_num in range(1, 11): # images 1 to 10
         path = f"att_faces/s{subject}/{img_num}.pgm"
         img = Image.open(path)
         arr = np.array(img) # 112 x 92 grid of pixel values
@@ -53,7 +58,7 @@ for subject in range(1, 41):        # subjects 1 to 40
         labels.append(subject - 1) # labels 0 to 39
 
 # X: one row per image, one column per pixel -> shape (400, 10304)
-# y: which person each row is (0 to 39)      -> shape (400,)
+# y: which person each row is (0 to 39) -> shape (400,)
 X = np.array(images)
 y = np.array(labels)
 
@@ -78,7 +83,7 @@ print(X_centered.shape)
 
 # 3. Task 1a: eigenfaces and how important each one is
 # Run PCA on ALL 400 images. This PCA is only used for Task 1 (eigenfaces and reconstruction). Task 2 uses a different PCA that is trained on the training images only (see section 5).
-pca = PCA(n_components=200)   # keep the 200 most important components
+pca = PCA(n_components=200) # keep the 200 most important components
 pca.fit(X)
 
 # Each row of components_ is one eigenface: a 10304-long vector.
@@ -92,7 +97,7 @@ for i, ax in enumerate(axes.flat):
     ax.axis("off")
 plt.show()
 
-# How much of the variation in the data does each eigenface capture? 
+# How much of the variation in the data does each eigenface capture?
 # explained_variance_ratio_ is the fraction for each component.
 # cumsum adds them up, so cum_var[i] = total captured by the first i+1.
 var_ratio = pca.explained_variance_ratio_
@@ -115,8 +120,7 @@ print("Components for 95% variance:", np.argmax(cum_var >= 0.95) + 1)
 
 
 # 4. Task 1b: face reconstruction with PCA
-# Idea: a face can be rebuilt from the mean face plus a weighted mix of
-# the top k eigenfaces. More eigenfaces = a closer copy of the original.
+# Idea: a face can be rebuilt from the mean face plus a weighted mix of the top k eigenfaces. More eigenfaces = a closer copy of the original.
 #   weights = (x - mean) @ V_k.T (how much of each eigenface the face has)
 #   recon   = mean + weights @ V_k (rebuild the face from those weights)
 
@@ -235,8 +239,7 @@ print("noise classified as face:", np.mean(err_noise < threshold))
 
 
 # 7. Task 2a (continued): real non-face images
-# Noise is an easy non-face, so we also test real photos that come with
-# scikit-image (a cameraman, coins, an astronaut, a cat, a coffee cup).
+# Noise is an easy non-face, so we also test real photos that come with scikit-image (a cameraman, coins, an astronaut, a cat, a coffee cup).
 raw_images = [data.camera(), data.coins(), data.astronaut(), data.chelsea(), data.coffee()]
 
 nonface_list = []
@@ -257,8 +260,7 @@ print("classified as face:", np.mean(err_nonface < threshold))
 # 8. Task 2b: face identification
 # Goal: given a face photo, say WHICH of the 35 known people it is.
 # Method: turn each image into eigenface weights (a short vector), then match each test image to the closest training image (1-nearest neighbor).
-# We repeat this with different numbers of eigenfaces to see how many we need.
-# We only test on testA, because testB people are not in the training set, so the classifier could never name them correctly.
+# We repeat this with different numbers of eigenfaces to see how many we need. We only test on testA, because testB people are not in the training set, so the classifier could never name them correctly.
 k_list = [5, 10, 20, 50, 100, 200] # numbers of eigenfaces to try
 acc_list = [] # accuracy for each k
 
@@ -283,6 +285,91 @@ plt.title("Identification accuracy vs. k")
 plt.show()
 
 
-# 9. Next steps (not written yet)
-# TODO: look at the testA images that were identified wrongly and see what they have in common.
-# TODO: bonus method (a new dimensionality reduction or classification method) compared against the results above.
+# 9. Look at the faces that were identified wrongly
+# After the loop above, pred holds the results for k=200, so we re-run the cassifier at one chosen k (here 50) to get predictions for that k.
+k_pc = 50
+Z_train = pca_train.transform(X_train)[:, :k_pc]
+Z_testA = pca_train.transform(X_testA)[:, :k_pc]
+clf = KNeighborsClassifier(n_neighbors=1)
+clf.fit(Z_train, y_train)
+pred = clf.predict(Z_testA)
+
+# Positions of the test images whose predicted person is not the true person.
+wrong = np.where(pred != y_testA)[0]
+print("Number wrong:", len(wrong))
+
+# One row per wrong image, three columns: the test image, the person it was mistaken for, and the real person.
+fig, axes = plt.subplots(len(wrong), 3, figsize=(8, 3 * len(wrong)))
+for row, i in enumerate(wrong):
+    test_img = X_testA[i]
+    # The pictures in the 2nd and 3rd columns are just the FIRST training image of each person (a quick visual reference).
+    predicted_img = X_train[y_train == pred[i]][0] # the person it picked
+    true_img = X_train[y_train == y_testA[i]][0] # the real person
+
+    for col, (img, title) in enumerate([(test_img, "Test image"),
+                                        (predicted_img, "Predicted"),
+                                        (true_img, "True person")]):
+        axes[row, col].imshow(img.reshape(112, 92), cmap="gray")
+        axes[row, col].set_title(title)
+        axes[row, col].axis("off")
+
+# Save the figure as an image for the report (must come BEFORE plt.show(), because the figure is cleared once the window is closed).
+plt.savefig("misclassified.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+
+# 10. Bonus: Fisherfaces (PCA followed by LDA) at one setting
+# Idea: PCA keeps the directions with the MOST variation, including things that have nothing to do with who the person is (expression, head tilt, glasses).
+# LDA uses the labels to find directions that push DIFFERENT people apart and pull photos of the SAME person together. 
+# We run PCA first to shrink the data, because LDA cannot handle 10304 pixels with only 280 training images.
+k_pca = 100    # how many eigenfaces (PCA components) to keep before LDA
+
+# Step 1: PCA weights, keeping only the top k_pca eigenfaces.
+Z_train = pca_train.transform(X_train)[:, :k_pca]
+Z_testA = pca_train.transform(X_testA)[:, :k_pca]
+
+# Step 2: LDA. With 35 people it can find at most 35 - 1 = 34 directions.
+lda = LinearDiscriminantAnalysis(n_components=34)
+lda.fit(Z_train, y_train) # LDA needs the labels (supervised)
+F_train = lda.transform(Z_train) # "Fisherface" features for training images
+F_testA = lda.transform(Z_testA) # same transform applied to test images
+
+# Step 3: same 1-nearest-neighbor classifier as before, on the new features.
+clf = KNeighborsClassifier(n_neighbors=1)
+clf.fit(F_train, y_train)
+pred_lda = clf.predict(F_testA)
+print("Fisherfaces accuracy:", np.mean(pred_lda == y_testA))
+
+
+# 11. Bonus: Fisherfaces vs. eigenfaces for several settings
+# One value of k_pca is not enough to judge a method, so we try several and look at all of them (not just the best one).
+k_pca_list = [20, 40, 60, 100, 150, 200]
+acc_lda_list = [] # Fisherfaces accuracy for each k_pca
+
+for k_pca in k_pca_list:
+    Z_train = pca_train.transform(X_train)[:, :k_pca]
+    Z_testA = pca_train.transform(X_testA)[:, :k_pca]
+
+    # min(34, k_pca): LDA cannot use more directions than it has input dimensions, so for small k_pca (like 20) we cap it at k_pca.
+    lda = LinearDiscriminantAnalysis(n_components=min(34, k_pca))
+    lda.fit(Z_train, y_train)
+    F_train = lda.transform(Z_train)
+    F_testA = lda.transform(Z_testA)
+
+    clf = KNeighborsClassifier(n_neighbors=1)
+    clf.fit(F_train, y_train)
+    pred_lda = clf.predict(F_testA)
+
+    acc = np.mean(pred_lda == y_testA)
+    acc_lda_list.append(acc)
+    print(f"k_pca={k_pca}: Fisherfaces accuracy = {acc}")
+
+# Plot both methods on the same axes (blue = eigenfaces from section 8, orange = Fisherfaces from this section).
+plt.plot(k_list, acc_list, marker="o", label="Eigenfaces + 1-NN")
+plt.plot(k_pca_list, acc_lda_list, marker="o", label="Fisherfaces + 1-NN")
+plt.xlabel("Number of PCA components (k)")
+plt.ylabel("Identification accuracy")
+plt.title("Eigenfaces vs. Fisherfaces")
+plt.legend()
+plt.savefig("comparison.png", dpi=150, bbox_inches="tight") # for the report
+plt.show()
