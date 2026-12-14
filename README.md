@@ -93,7 +93,7 @@ The comparison plot is in `comparison.png`. Test A has only 70 images, so one im
 ## Use of Generative AI
  
 As required by the course policy, Generative AI (Claude, by Anthropic) was used for the following:
-- Adding explanatory comments to the code and drafting this README.
+- Drafting this README.
  
 The experimental results and their analysis are our own.
  
