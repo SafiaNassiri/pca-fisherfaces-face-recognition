@@ -1,6 +1,6 @@
-# Eigenfaces: PCA for Face Reconstruction, Recognition, and Identification
- 
-Final project for the AI course (Dimensionality Reduction & Classification). We use PCA to extract **eigenfaces** from the AT&T face database and apply them to face reconstruction, face vs. non-face recognition, and face identification. As a bonus method, we compare eigenfaces against **Fisherfaces** (PCA followed by LDA).
+# Eigenfaces vs. Fisherfaces: PCA and LDA for Face Recognition
+
+Final project exploring dimensionality reduction and classification on the AT&T (ORL) face database. Implements **Eigenfaces (PCA)** for face reconstruction, face vs. non-face detection, and 1-nearest-neighbor identification, and compares performance against **Fisherfaces (PCA + LDA)**.
  
 ## Dataset
  
